@@ -10,6 +10,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="../js/sst-auth.js" data-modo="admin"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="../js/anio-sst.js" data-inicio="2026-07"></script>
     
     <style>
         * {
@@ -403,7 +404,7 @@
     <div class="container">
         <div class="header">
             <h1 id="pageTitle">📝 Registros Operacionales Edificio Avalon</h1>
-            <p id="pageSubtitle">Sistema de Gestión SST 2026</p>
+            <p id="pageSubtitle">Sistema de Gestión SST <span class="sst-anio">2026</span></p>
             <button class="back-btn" onclick="window.close()">← Volver al Sistema</button>
             <a class="back-btn" href="../induccion-individual.html" target="_blank" style="text-decoration:none; display:inline-block;">🎓 Abrir Inducción Individual</a>
         </div>
@@ -423,8 +424,8 @@
         <div id="form-induccion" class="tab-content active">
             <div class="progress-info">
                 <div class="progress-stat">
-                    <strong>Progreso Mensual 2026</strong>
-                    <span id="induccion-progress">0/6 meses completados</span>
+                    <strong>Progreso Mensual <span class="sst-anio">2026</span></strong>
+                    <span id="induccion-progress">0 meses completados</span>
                 </div>
                 <div class="progress-bar">
                     <div class="progress-fill" id="induccion-bar" style="width: 0%"></div>
@@ -435,7 +436,7 @@
                 <h2 class="form-title">Registro de Inducción y Reinducción SST</h2>
                 
                 <div class="alert alert-info">
-                    <strong>📋 Frecuencia:</strong> Mensual | <strong>📅 Próximo registro:</strong> Agosto 2026
+                    <strong>📋 Frecuencia:</strong> Mensual | <strong>📅 Próximo registro:</strong> <span class="sst-proximo-mes"></span>
                 </div>
 
                 <!-- ═══════════════════════════════════════════════════════════════
@@ -452,7 +453,7 @@
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label">Mes <span class="required">*</span></label>
-                <select name="mes" id="mesInduccion" class="form-select" required onchange="cargarAsistentesDesdeIndividual(this.value)">
+                <select name="mes" id="mesInduccion" class="form-select" required onchange="cargarAsistentesDesdeIndividual(this.value)" data-periodos="meses">
                     <option value="">Seleccionar...</option>
                     <option value="Enero 2026">Enero 2026</option>
                     <option value="Febrero 2026">Febrero 2026</option>
@@ -781,7 +782,7 @@ async function cargarRegistrosInducciones() {
 
         if (!registros) {
             tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">No hay registros aún. Completa el primer formulario para comenzar.</td></tr>';
-            document.getElementById('induccion-progress').textContent = '0/6 meses completados';
+            document.getElementById('induccion-progress').textContent = `0/${SST_ANIO.totalMeses} meses completados`;
             return;
         }
 
@@ -793,7 +794,7 @@ async function cargarRegistrosInducciones() {
 
         Object.entries(registros).forEach(([id, data]) => {
             // Contar meses únicos usando el campo "mes" (ej: "Enero 2026")
-            if (data.mes) mesesConRegistro.add(data.mes);
+            if (data.mes && SST_ANIO.esDelAnio(data.mes)) mesesConRegistro.add(data.mes);
 
             html += `
                 <tr>
@@ -815,8 +816,8 @@ async function cargarRegistrosInducciones() {
 
         // Actualizar contador de progreso
         const completados = mesesConRegistro.size;
-        const progreso = Math.round((completados / 6) * 100);
-        document.getElementById('induccion-progress').textContent = `${completados}/6 meses completados`;
+        const progreso = Math.round((completados / SST_ANIO.totalMeses) * 100);
+        document.getElementById('induccion-progress').textContent = `${completados}/${SST_ANIO.totalMeses} meses completados`;
         const barraInd = document.getElementById('induccion-bar');
         if (barraInd) barraInd.style.width = progreso + '%';
 
@@ -833,7 +834,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosInducciones);
 
                 <!-- Tabla de registros -->
                 <div class="form-container" style="margin-top: 30px;">
-                    <h3 class="section-title">📋 Registros de Inducción 2026</h3>
+                    <h3 class="section-title">📋 Registros de Inducción <span class="sst-anio">2026</span></h3>
                     <table class="records-table">
                         <thead>
                             <tr>
@@ -857,8 +858,8 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosInducciones);
         <div id="form-inspecciones" class="tab-content">
             <div class="progress-info">
                 <div class="progress-stat">
-                    <strong>Progreso Mensual 2026</strong>
-                    <span id="inspeccion-progress">0/6 meses completados</span>
+                    <strong>Progreso Mensual <span class="sst-anio">2026</span></strong>
+                    <span id="inspeccion-progress">0 meses completados</span>
                 </div>
                 <div class="progress-bar">
                     <div class="progress-fill" id="inspeccion-bar" style="width: 0%"></div>
@@ -869,7 +870,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosInducciones);
                 <h2 class="form-title">Registro de Inspecciones de Seguridad</h2>
                 
                 <div class="alert alert-info">
-                    <strong>📋 Frecuencia:</strong> Mensual (locativa) + Trimestral (equipos) | <strong>📅 Próximo registro:</strong> Agosto 2026
+                    <strong>📋 Frecuencia:</strong> Mensual (locativa) + Trimestral (equipos) | <strong>📅 Próximo registro:</strong> <span class="sst-proximo-mes"></span>
                 </div>
 
                 <!-- ═══════════════════════════════════════════════════════════════
@@ -895,7 +896,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosInducciones);
             </div>
             <div class="form-group">
                 <label class="form-label">Mes/Período <span class="required">*</span></label>
-                <select name="periodo" class="form-select" required>
+                <select name="periodo" class="form-select" required data-periodos="meses,trimestres">
                     <option value="">Seleccionar...</option>
                     <option value="Julio 2026">Julio 2026</option>
                     <option value="Agosto 2026">Agosto 2026</option>
@@ -1208,7 +1209,7 @@ async function cargarRegistrosInspecciones() {
 
         if (!registros) {
             tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">No hay registros aún</td></tr>';
-            document.getElementById('inspeccion-progress').textContent = '0/6 meses completados';
+            document.getElementById('inspeccion-progress').textContent = `0/${SST_ANIO.totalMeses} meses completados`;
             return;
         }
 
@@ -1217,7 +1218,7 @@ async function cargarRegistrosInspecciones() {
 
         Object.entries(registros).forEach(([id, data]) => {
             // Contar periodos únicos usando el campo "periodo" (ej: "Enero 2026")
-            if (data.periodo) periodosConRegistro.add(data.periodo);
+            if (data.periodo && SST_ANIO.esDelAnio(data.periodo)) periodosConRegistro.add(data.periodo);
 
             html += `
                 <tr>
@@ -1238,8 +1239,8 @@ async function cargarRegistrosInspecciones() {
 
         // Actualizar contador de progreso
         const completados = periodosConRegistro.size;
-        const progreso = Math.round((completados / 6) * 100);
-        document.getElementById('inspeccion-progress').textContent = `${completados}/6 meses completados`;
+        const progreso = Math.round((completados / SST_ANIO.totalMeses) * 100);
+        document.getElementById('inspeccion-progress').textContent = `${completados}/${SST_ANIO.totalMeses} meses completados`;
         const barraInsp = document.getElementById('inspeccion-bar');
         if (barraInsp) barraInsp.style.width = progreso + '%';
 
@@ -1255,7 +1256,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosInspecciones);
 
                 <!-- Tabla de registros -->
                 <div class="form-container" style="margin-top: 30px;">
-                    <h3 class="section-title">📋 Registros de Inspecciones 2026</h3>
+                    <h3 class="section-title">📋 Registros de Inspecciones <span class="sst-anio">2026</span></h3>
                     <table class="records-table">
                         <thead>
                             <tr>
@@ -1557,7 +1558,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosMantenimientos);
 
                 <!-- Tabla de registros -->
                 <div class="form-container" style="margin-top: 30px;">
-                    <h3 class="section-title">📋 Registros de Mantenimientos 2026</h3>
+                    <h3 class="section-title">📋 Registros de Mantenimientos <span class="sst-anio">2026</span></h3>
                     <table class="records-table">
                         <thead>
                             <tr>
@@ -1582,7 +1583,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosMantenimientos);
         <div id="form-contratistas" class="tab-content">
             <div class="progress-info">
                 <div class="progress-stat">
-                    <strong>Verificaciones 2026</strong>
+                    <strong>Verificaciones <span class="sst-anio">2026</span></strong>
                     <span id="contratista-progress">0/4 trimestres completados</span>
                 </div>
                 <div class="progress-bar">
@@ -1594,7 +1595,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosMantenimientos);
                 <h2 class="form-title">Seguimiento a Contratistas</h2>
                 
                 <div class="alert alert-info">
-                    <strong>📋 Frecuencia:</strong> Trimestral | <strong>🏢 Empresas:</strong> El Tesoro (Conserjería), Adasco (Aseo) | <strong>📅 Próxima verificación:</strong> Q3 2026
+                    <strong>📋 Frecuencia:</strong> Trimestral | <strong>🏢 Empresas:</strong> El Tesoro (Conserjería), Adasco (Aseo) | <strong>📅 Próxima verificación:</strong> trimestre en curso
                 </div>
 
                 <!-- ═══════════════════════════════════════════════════════════════
@@ -1620,7 +1621,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosMantenimientos);
             </div>
             <div class="form-group">
                 <label class="form-label">Período <span class="required">*</span></label>
-                <select name="periodo" class="form-select" required>
+                <select name="periodo" class="form-select" required data-periodos="trimestres">
                     <option value="">Seleccionar...</option>
                     <option value="Q1 2026 (Ene-Mar)">Q1 2026 (Ene-Mar)</option>
                     <option value="Q2 2026 (Abr-Jun)">Q2 2026 (Abr-Jun)</option>
@@ -1927,7 +1928,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosContratistas);
 
                 <!-- Tabla de registros -->
                 <div class="form-container" style="margin-top: 30px;">
-                    <h3 class="section-title">📋 Verificaciones de Contratistas 2026</h3>
+                    <h3 class="section-title">📋 Verificaciones de Contratistas <span class="sst-anio">2026</span></h3>
                     <table class="records-table">
                         <thead>
                             <tr>
@@ -2322,7 +2323,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosAccidentes);
 
                 <!-- Tabla de registros -->
                 <div class="form-container" style="margin-top: 30px;">
-                    <h3 class="section-title">📋 Registro de Accidentes/Incidentes 2026</h3>
+                    <h3 class="section-title">📋 Registro de Accidentes/Incidentes <span class="sst-anio">2026</span></h3>
                     <table class="records-table">
                         <thead>
                             <tr>
@@ -2347,7 +2348,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosAccidentes);
         <div id="form-simulacros" class="tab-content">
             <div class="progress-info">
                 <div class="progress-stat">
-                    <strong>Simulacros 2026</strong>
+                    <strong>Simulacros <span class="sst-anio">2026</span></strong>
                     <span id="simulacro-progress">0/2 simulacros completados</span>
                 </div>
                 <div class="progress-bar">
@@ -2359,7 +2360,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosAccidentes);
                 <h2 class="form-title">Registro de Simulacros</h2>
                 
                 <div class="alert alert-info">
-                    <strong>📋 Frecuencia:</strong> Mínimo 2 simulacros anuales | <strong>📅 Próximo simulacro:</strong> Agosto 2026
+                    <strong>📋 Frecuencia:</strong> Mínimo 2 simulacros anuales | <strong>📅 Próximo simulacro:</strong> según el Plan Anual de Trabajo
                 </div>
 
                 <!-- ═══════════════════════════════════════════════════════════════
@@ -2720,7 +2721,7 @@ window.addEventListener('DOMContentLoaded', cargarRegistrosSimulacros);
 
                 <!-- Tabla de registros -->
                 <div class="form-container" style="margin-top: 30px;">
-                    <h3 class="section-title">📋 Registro de Simulacros 2026</h3>
+                    <h3 class="section-title">📋 Registro de Simulacros <span class="sst-anio">2026</span></h3>
                     <table class="records-table">
                         <thead>
                             <tr>

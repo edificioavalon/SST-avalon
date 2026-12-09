@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════
-//  DASHBOARD.JS — Estado general, PAT 2026, grilla mensual
+//  DASHBOARD.JS — Estado general, PAT del año actual, grilla mensual
 // ═══════════════════════════════════════════════
 
 var ACTIVIDADES_PAT = [
@@ -38,12 +38,12 @@ function initDashboard() {
     sec.innerHTML =
         '<div class="card" style="margin-bottom:20px;">' +
           '<div class="card-header"><span class="card-title">🏢 ' + cfg.nombre + '</span>' +
-          '<span class="badge badge-success">SG-SST Activo 2026</span></div>' +
+          '<span class="badge badge-success">SG-SST Activo ' + SST_ANIO.anio + '</span></div>' +
           '<div class="stats-grid" style="margin-top:6px;">' +
             mkStat('✅', cfg.cumplimiento_global ? cfg.cumplimiento_global + '%' : 'Pendiente', 'Cumplimiento Global SG-SST') +
             mkStat('📄', cfg.documentos_completos || 'Pendiente', 'Documentos Completos') +
             mkStat('🎓', cfg.capacitacion_cobertura ? cfg.capacitacion_cobertura + '%' : 'Pendiente', 'Cobertura Capacitación') +
-            '<div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-value" id="dash-stat-accidentes">—</div><div class="stat-label">Accidentes 2026</div></div>' +
+            '<div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-value" id="dash-stat-accidentes">—</div><div class="stat-label">Accidentes ' + SST_ANIO.anio + '</div></div>' +
             '<div class="stat-card"><div class="stat-icon">🔍</div><div class="stat-value" id="dash-stat-inspecciones">—</div><div class="stat-label">Inspecciones Realizadas</div></div>' +
             mkStat('👷', cfg.trabajadores, 'Número de Trabajadores') +
             mkStat('🏘️', cfg.unidades, 'Unidades Habitacionales') +
@@ -55,7 +55,7 @@ function initDashboard() {
         '</div>' +
 
         '<div class="card">' +
-          '<div class="card-header"><span class="card-title">📊 Progreso PAT 2026</span>' +
+          '<div class="card-header"><span class="card-title">📊 Progreso PAT ' + SST_ANIO.anio + '</span>' +
           '<span id="dash-pat-pct" class="badge badge-gray">Cargando...</span></div>' +
           '<div class="progress-wrap">' +
             '<div class="progress-label"><span>Plan Anual de Trabajo</span><span id="dash-pat-label">0 / 48 actividades</span></div>' +
@@ -79,7 +79,7 @@ function initDashboard() {
         '</div>' +
 
         '<div class="card">' +
-          '<div class="card-header"><span class="card-title">🗓️ Ejecución Mensual 2026</span>' +
+          '<div class="card-header"><span class="card-title">🗓️ Ejecución Mensual ' + SST_ANIO.anio + '</span>' +
           '<button class="btn-secondary" style="padding:6px 14px;font-size:0.82rem;" onclick="window.mostrarSeccion(\'ejecucion\')">Ver detalle →</button></div>' +
           '<div id="dash-meses-grid" class="meses-grid"></div>' +
         '</div>' +
@@ -106,8 +106,8 @@ function mkStat(icon, valor, label) {
            '<div class="stat-label">' + label + '</div></div>';
 }
 
-// Actividades hechas por mes. Cuenta los registros reales de las herramientas (igual que
-// Ejecución 2026) y también las casillas antiguas de ejecucion/mesN, para no perder meses viejos.
+// Actividades hechas por mes del año actual. Cuenta los registros reales de las herramientas (igual que
+// la sección Ejecución) y también las casillas antiguas de ejecucion, para no perder meses viejos.
 var NODOS_ACTIVIDAD = { supervision: 'supervisiones', inspeccion: 'inspecciones', induccion: 'inducciones', mantenimiento: 'mantenimientos' };
 
 function cargarHechasPorMes() {
@@ -121,7 +121,7 @@ function cargarHechasPorMes() {
         var registros = ACTIVIDADES_PAT.map(function(act, i) { return Object.values(snaps[i + 1].val() || {}); });
         var hechas = {};
         for (var m = 1; m <= 12; m++) {
-            var mesData = ej['mes' + m] || {};
+            var mesData = SST_ANIO.delMes(ej, m) || {};
             hechas[m] = {};
             ACTIVIDADES_PAT.forEach(function(act, i) {
                 hechas[m][act.id] = !!(mesData[act.id] && mesData[act.id].completado) ||
@@ -137,8 +137,7 @@ function contarHechas(mes) {
 }
 
 function cargarProgresoPAT() {
-    var cfg = window.edificioConfig;
-    var mesInicio = cfg.mes_inicio || 1;
+    var mesInicio = SST_ANIO.mesInicio;
     cargarHechasPorMes().then(function(hechasPorMes) {
         var mesesTotal = 12 - mesInicio + 1;
         var completadas = 0, total = mesesTotal * ACTIVIDADES_PAT.length;
@@ -157,8 +156,7 @@ function cargarProgresoPAT() {
 }
 
 function renderMesesGrid() {
-    var cfg = window.edificioConfig;
-    var mesInicio = cfg.mes_inicio || 1;
+    var mesInicio = SST_ANIO.mesInicio;
     var grid = document.getElementById('dash-meses-grid');
     if (!grid) return;
     var hoy = new Date();
@@ -197,13 +195,16 @@ function renderMesesGrid() {
 
 function cargarStatsExtra() {
     var cfg = window.edificioConfig;
-    var mesInicio = cfg.mes_inicio || 1;
+    var mesInicio = SST_ANIO.mesInicio;
 
-    // Accidentes (real, colección 'accidentes' — vacía por defecto)
+    // Accidentes del año actual (colección 'accidentes' — vacía por defecto)
     window.db.ref('edificios/' + cfg.id + '/accidentes').once('value').then(function(snap) {
         var data = snap.val() || {};
+        var delAnio = Object.values(data).filter(function(a) {
+            return a && String(a.fecha || '').slice(0, 4) === String(SST_ANIO.anio);
+        });
         var el = document.getElementById('dash-stat-accidentes');
-        if (el) el.textContent = Object.keys(data).length;
+        if (el) el.textContent = delAnio.length;
     }).catch(function() {
         var el = document.getElementById('dash-stat-accidentes');
         if (el) el.textContent = '0';

@@ -32,7 +32,7 @@ function initDocumentos() {
         '</div>' +
 
         '<div class="card">' +
-          '<div class="card-header"><span class="card-title">📁 Informes y Cuentas por Cobrar 2026</span>' +
+          '<div class="card-header"><span class="card-title">📁 Informes y Cuentas por Cobrar ' + SST_ANIO.anio + '</span>' +
           '<button class="btn-secondary" style="padding:6px 14px;font-size:0.82rem;" onclick="window.mostrarSeccion(\'herramientas\')">Generar informe →</button></div>' +
           '<p style="color:var(--text-gray);font-size:0.85rem;margin-bottom:14px;">Documentos mensuales del Sistema de Gestión SST — vincula el enlace de Google Drive de cada mes.</p>' +
           '<div class="table-wrap"><table>' +
@@ -95,7 +95,8 @@ function cargarDocumentosBase() {
 
 function cargarInformesYCuentas() {
     var cfg = window.edificioConfig;
-    var mesInicio = cfg.mes_inicio || 1;
+    var mesInicio = SST_ANIO.mesInicio;
+    var anio = SST_ANIO.anio;
     Promise.all([
         window.db.ref('edificios/' + cfg.id + '/informes').once('value'),
         window.db.ref('edificios/' + cfg.id + '/cuentas').once('value')
@@ -106,40 +107,47 @@ function cargarInformesYCuentas() {
         var mesActual = hoy.getMonth() + 1;
         var htmlI = '';
 
+        // En enero se muestra también diciembre del año anterior, para cerrar sus documentos
+        if (mesActual === 1 && anio - 1 >= SST_ANIO.anioInicio) {
+            htmlI += mkFilaDocCombinada(12, SST_ANIO.delMes(informes, 12, anio - 1) || {}, SST_ANIO.delMes(cuentas, 12, anio - 1) || {}, true, false, anio - 1);
+        }
         for (var m = mesInicio; m <= 12; m++) {
-            var infoI = informes['mes' + m] || {};
-            var infoC = cuentas['mes' + m]  || {};
+            var infoI = SST_ANIO.delMes(informes, m) || {};
+            var infoC = SST_ANIO.delMes(cuentas, m)  || {};
             var esPasado = m < mesActual;
             var esActual = m === mesActual;
-            htmlI += mkFilaDocCombinada(m, infoI, infoC, esPasado, esActual);
+            htmlI += mkFilaDocCombinada(m, infoI, infoC, esPasado, esActual, anio);
         }
         document.getElementById('tbody-informes').innerHTML = htmlI;
     });
 }
 
-function mkCeldaDoc(numMes, info, tipo, esPasado, esActual) {
+function mkCeldaDoc(numMes, info, tipo, esPasado, esActual, anioDoc) {
+    // Se guarda por año: informes/2027-01 (los de 2026 quedaron como mesN y se siguen leyendo)
+    var clave = SST_ANIO.clave(numMes, anioDoc);
+    var etiquetaMes = MESES_DOCS[numMes-1] + ' ' + anioDoc;
     var tieneLink = !!info.enlace;
     if (!tieneLink) {
         var pendienteLbl = esPasado ? '⚠️ Pendiente' : (esActual ? '⏳ Mes actual' : '—');
         return '<div style="text-align:center;">' +
             '<span class="badge ' + (esPasado ? 'badge-danger' : (esActual ? 'badge-warning' : 'badge-gray')) + '" style="margin-bottom:5px;display:inline-block;">' + pendienteLbl + '</span><br>' +
-            '<button class="ej-link-btn" onclick="abrirModalEnlace(\'' + tipo + '\',\'mes' + numMes + '\',\'mes ' + numMes + '\')">🔗 Vincular</button>' +
+            '<button class="ej-link-btn" onclick="abrirModalEnlace(\'' + tipo + '\',\'' + clave + '\',\'' + etiquetaMes + '\')">🔗 Vincular</button>' +
             '</div>';
     }
-    var mesLabel = MESES_DOCS[numMes-1] + ' 2026';
+    var mesLabel = MESES_DOCS[numMes-1] + ' ' + anioDoc;
     var etiqueta = tipo === 'informes' ? 'Informe SST' : 'Cuenta por Cobrar';
     return '<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center;">' +
         '<button class="btn-secondary" style="padding:5px 12px;font-size:0.8rem;" onclick="window.open(\'' + info.enlace.replace(/'/g,"\\'") + '\',\'_blank\')">📄 Ver</button>' +
         '<button class="btn-secondary" style="padding:5px 12px;font-size:0.8rem;background:#25D366;color:#fff;border-color:#25D366;" onclick="compartirWA(\'' + etiqueta + '\',\'' + mesLabel + '\',\'' + info.enlace.replace(/'/g,"\\'") + '\')">📲 WhatsApp</button>' +
-        '<button class="ej-link-btn tiene-link" onclick="abrirModalEnlace(\'' + tipo + '\',\'mes' + numMes + '\',\'mes ' + numMes + '\')">✏️</button>' +
+        '<button class="ej-link-btn tiene-link" onclick="abrirModalEnlace(\'' + tipo + '\',\'' + clave + '\',\'' + etiquetaMes + '\')">✏️</button>' +
         '</div>';
 }
 
-function mkFilaDocCombinada(numMes, infoInforme, infoCuenta, esPasado, esActual) {
+function mkFilaDocCombinada(numMes, infoInforme, infoCuenta, esPasado, esActual, anioDoc) {
     return '<tr>' +
-        '<td style="font-weight:600;">' + MESES_DOCS[numMes-1] + '</td>' +
-        '<td style="padding:8px;">' + mkCeldaDoc(numMes, infoInforme, 'informes', esPasado, esActual) + '</td>' +
-        '<td style="padding:8px;">' + mkCeldaDoc(numMes, infoCuenta,  'cuentas',  esPasado, esActual) + '</td>' +
+        '<td style="font-weight:600;">' + MESES_DOCS[numMes-1] + (anioDoc !== SST_ANIO.anio ? ' ' + anioDoc : '') + '</td>' +
+        '<td style="padding:8px;">' + mkCeldaDoc(numMes, infoInforme, 'informes', esPasado, esActual, anioDoc) + '</td>' +
+        '<td style="padding:8px;">' + mkCeldaDoc(numMes, infoCuenta,  'cuentas',  esPasado, esActual, anioDoc) + '</td>' +
         '</tr>';
 }
 

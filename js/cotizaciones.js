@@ -291,7 +291,7 @@ window.generarCartaAdmin = function() {
         'Carla Castellano Madriz',
         'C.E. 679955',
         'Profesional SST — SG-SST ' + cfg.nombre,
-        'Compliance Pro · 2026'
+        'Compliance Pro · ' + SST_ANIO.anio
     ];
 
     var textoFinal = texto.join('\n');

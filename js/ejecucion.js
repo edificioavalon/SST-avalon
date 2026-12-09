@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════
-//  EJECUCION.JS — Tabla mensual PAT 2026 + generador WhatsApp
+//  EJECUCION.JS — Tabla mensual del PAT (año actual) + generador WhatsApp
 // ═══════════════════════════════════════════════
 
 var EJ_ACTOS = [
@@ -69,15 +69,16 @@ function filtrarPorMesQH(items, mes, anio) {
                 if (!isNaN(f)) return f.getMonth() === mes && f.getFullYear() === anio;
             } catch(e) {}
         }
-        if (item.periodo) return item.periodo.indexOf(periodoStr) !== -1 || item.periodo.indexOf(EJ_MESES_COMPLETO[mes]) !== -1;
+        // Sin fecha: cuenta por el periodo, pero solo si es del mismo año ("Julio 2026" no cuenta en julio de 2027)
+        if (item.periodo) return item.periodo.indexOf(periodoStr) !== -1;
         return false;
     });
 }
 
 function cargarQueHiceTabla() {
     var cfg = window.edificioConfig;
-    var mesInicio = cfg.mes_inicio || 1;
-    var anio = new Date().getFullYear();
+    var mesInicio = SST_ANIO.mesInicio;
+    var anio = SST_ANIO.anio;
     var mesActual = new Date().getMonth();
     var tbody = document.getElementById('qh-tbody');
     if (!tbody) return;
@@ -150,8 +151,7 @@ function cargarEjecucion() {
 }
 
 function renderNotasMes() {
-    var cfg = window.edificioConfig;
-    var mesInicio = cfg.mes_inicio || 1;
+    var mesInicio = SST_ANIO.mesInicio;
     var grid = document.getElementById('ej-notas-grid');
     if (!grid) return;
     var hoy = new Date();
@@ -159,8 +159,9 @@ function renderNotasMes() {
     var html = '';
 
     for (var m = mesInicio; m <= 12; m++) {
-        var clv = 'mes' + m;
-        var nota = (_ejData[clv] && _ejData[clv].observacion) || '';
+        var clv = SST_ANIO.clave(m);
+        var datoMes = SST_ANIO.delMes(_ejData, m);
+        var nota = (datoMes && datoMes.observacion) || '';
         var esActual = m === mesActual;
         html += '<div style="border:' + (esActual ? '2px solid var(--primary)' : '1px solid var(--border)') + ';border-radius:10px;padding:12px;">' +
             '<strong style="display:block;margin-bottom:6px;color:var(--primary);font-size:0.85rem;">' + EJ_MESES_COMPLETO[m-1] + (esActual ? ' 📍' : '') + '</strong>' +
@@ -183,7 +184,6 @@ function generarResumenWhatsApp() {
     var mesIdx = hoy.getMonth();
     var anio = hoy.getFullYear();
     var mesNombre = EJ_MESES_COMPLETO[mesIdx];
-    var clv = 'mes' + (mesIdx + 1);
 
     window.db.ref('edificios/' + cfg.id).once('value').then(function(snap) {
         var n = snap.val() || {};
@@ -193,11 +193,12 @@ function generarResumenWhatsApp() {
             induccion:     filtrarPorMesQH(n.inducciones    ? Object.values(n.inducciones)    : [], mesIdx, anio).length,
             mantenimiento: filtrarPorMesQH(n.mantenimientos ? Object.values(n.mantenimientos) : [], mesIdx, anio).length
         };
-        var observacion = (n.ejecucion && n.ejecucion[clv] && n.ejecucion[clv].observacion) || '';
+        var datoMes = SST_ANIO.delMes(n.ejecucion, mesIdx + 1);
+        var observacion = (datoMes && datoMes.observacion) || '';
 
         var lineas = [
             '╔══════════════════════════╗',
-            '║  INFORME SST — ' + mesNombre.toUpperCase().substring(0,3) + ' 2026   ║',
+            '║  INFORME SST — ' + mesNombre.toUpperCase().substring(0,3) + ' ' + anio + '   ║',
             '╚══════════════════════════╝',
             '',
             cfg.emoji + ' ' + cfg.nombre,
@@ -220,7 +221,7 @@ function generarResumenWhatsApp() {
         lineas.push('');
         lineas.push('—');
         lineas.push('Carla Castellano Madriz | C.E. 679955');
-        lineas.push('Compliance Pro · 2026');
+        lineas.push('Compliance Pro · ' + anio);
 
         document.getElementById('wa-texto').textContent = lineas.join('\n');
         document.getElementById('modal-wa').classList.remove('hidden');

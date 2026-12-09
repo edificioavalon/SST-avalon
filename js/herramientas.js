@@ -37,11 +37,11 @@ function initHerramientas() {
             '<div class="form-group-inline"><label>Mes de prestación</label>' +
               '<select id="cc-mes">' + HT_MESES_NOMBRES.map(function(m,i){ return '<option value="' + (i+1) + '">' + m + '</option>'; }).join('') + '</select>' +
             '</div>' +
-            '<div class="form-group-inline"><label>Año</label><input type="number" id="cc-anio" value="2026"></div>' +
+            '<div class="form-group-inline"><label>Año</label><input type="number" id="cc-anio" value="' + SST_ANIO.anio + '"></div>' +
           '</div>' +
           '<div class="form-row">' +
             '<div class="form-group-inline"><label>Valor honorarios (COP)</label><input type="number" id="cc-valor" placeholder="Ej: 350000"></div>' +
-            '<div class="form-group-inline"><label>Número de cuenta</label><input type="text" id="cc-numero" placeholder="Ej: CC-001-2026"></div>' +
+            '<div class="form-group-inline"><label>Número de cuenta</label><input type="text" id="cc-numero" placeholder="Ej: CC-001-' + SST_ANIO.anio + '"></div>' +
           '</div>' +
           '<div style="display:flex;gap:10px;margin-top:14px;">' +
             '<button class="btn-primary" onclick="generarCuentaTexto()">📋 Copiar cuenta de cobro</button>' +
@@ -105,12 +105,12 @@ window.generarMsgContratista = function(idx) {
     var hoy = new Date();
     var texto = 'Buen día ' + c.nombre + ',\n\n' +
         'Me comunico en nombre del ' + cfg.nombre + ' para recordarle las actividades ' +
-        'de Seguridad y Salud en el Trabajo del mes de ' + HT_MESES_NOMBRES[hoy.getMonth()] + ' 2026:\n\n' +
+        'de Seguridad y Salud en el Trabajo del mes de ' + HT_MESES_NOMBRES[hoy.getMonth()] + ' ' + hoy.getFullYear() + ':\n\n' +
         '• Inducción SST para el personal\n' +
         '• Entrega actualizada de ARL y seguridad social\n' +
         '• Revisión de EPPs\n\n' +
         'Quedo atenta a su confirmación.\n\n' +
-        'Carla Castellano Madriz | C.E. 679955\nCompliance Pro · 2026';
+        'Carla Castellano Madriz | C.E. 679955\nCompliance Pro · ' + SST_ANIO.anio;
     navigator.clipboard.writeText(texto)
         .then(function() { mostrarToast('✅ Mensaje copiado para ' + c.nombre, 'success'); })
         .catch(function() { mostrarToast('No se pudo copiar. Código: ' + texto.substring(0,30), 'error'); });

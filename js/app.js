@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════
 //  APP.JS — Coordinador principal
 //  Público: Dashboard, Documentos, Cotizaciones, Habeas Data
-//  Privado (requiere login): Ejecución 2026, Herramientas Admin
+//  Privado (requiere login): Ejecución (año actual), Herramientas Admin
 // ═══════════════════════════════════════════════
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',

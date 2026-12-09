@@ -11,6 +11,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="js/sst-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="js/anio-sst.js" data-inicio="2026-07"></script>
 </head>
 <body>
 
@@ -63,7 +64,7 @@
                     <span class="nav-icon">📁</span> Documentos SG-SST
                 </button>
                 <button class="nav-item" data-section="ejecucion">
-                    <span class="nav-icon">✅</span> Ejecución 2026 <span style="font-size:0.7rem;opacity:0.7;">🔐</span>
+                    <span class="nav-icon">✅</span> Ejecución <span class="sst-anio">2026</span> <span style="font-size:0.7rem;opacity:0.7;">🔐</span>
                 </button>
                 <button class="nav-item nav-admin" data-section="herramientas">
                     <span class="nav-icon">🔧</span> Herramientas Admin <span style="font-size:0.7rem;opacity:0.7;">🔐</span>
@@ -77,7 +78,7 @@
             </nav>
             <div class="sidebar-footer">
                 <button id="btn-logout-sb" class="btn-logout-sb hidden">🚪 Cerrar sesión</button>
-                <p class="compliance-tag">Compliance Pro · 2026</p>
+                <p class="compliance-tag">Compliance Pro · <span class="sst-anio">2026</span></p>
             </div>
         </aside>
 
@@ -85,7 +86,7 @@
         <nav class="tab-nav">
             <button class="tab-btn active" data-section="dashboard">📊 Dashboard</button>
             <button class="tab-btn" data-section="documentos">📁 Documentos</button>
-            <button class="tab-btn" data-section="ejecucion">✅ Ejecución 2026</button>
+            <button class="tab-btn" data-section="ejecucion">✅ Ejecución <span class="sst-anio">2026</span></button>
             <button class="tab-btn tab-admin" data-section="herramientas">🔧 Herramientas</button>
             <button class="tab-btn" data-section="cotizaciones">💼 Cotizaciones</button>
             <button class="tab-btn" data-section="habeas-data">🔒 Habeas Data</button>
@@ -104,7 +105,7 @@
         </main>
 
         <footer class="main-footer">
-            Responsable: Carla Castellano Madriz | C.E. 679955 | © 2026 — Compliance Pro
+            Responsable: Carla Castellano Madriz | C.E. 679955 | © <span class="sst-anio">2026</span> — Compliance Pro
             &nbsp;·&nbsp;
             <button class="btn-link-footer" onclick="window.mostrarSeccion('habeas-data')">🔒 Habeas Data — Ley 1581/2012</button>
         </footer>

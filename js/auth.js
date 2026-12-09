@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════
 //  AUTH.JS — Login modal para secciones protegidas
-//  (Ejecución 2026 y Herramientas Admin)
+//  (Ejecución y Herramientas Admin)
 // ═══════════════════════════════════════════════
 
 document.addEventListener('DOMContentLoaded', function() {
