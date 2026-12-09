@@ -54,13 +54,6 @@ function initDashboard() {
           '</div>' +
         '</div>' +
 
-        '<div id="dash-banner-cotiz" class="alert-banner hidden" style="margin-bottom:20px;">' +
-          '<span class="ab-icon">💰</span>' +
-          '<div class="ab-body"><div class="ab-title">Cotizaciones pendientes</div>' +
-          '<div class="ab-msg" id="dash-banner-cotiz-msg">Cargando...</div></div>' +
-          '<button class="btn-primary" style="padding:8px 16px;font-size:0.83rem;white-space:nowrap;" onclick="window.mostrarSeccion(\'cotizaciones\')">Ver Cotizaciones</button>' +
-        '</div>' +
-
         '<div class="card">' +
           '<div class="card-header"><span class="card-title">📊 Progreso PAT 2026</span>' +
           '<span id="dash-pat-pct" class="badge badge-gray">Cargando...</span></div>' +
@@ -104,7 +97,6 @@ function initDashboard() {
     cargarProgresoPAT();
     renderMesesGrid();
     cargarStatsExtra();
-    actualizarBannerCotizacionesDash();
     cargarEspecTecnicas();
 }
 
@@ -241,9 +233,11 @@ function cargarEspecTecnicas() {
         ESPECIFICACIONES_TECNICAS.forEach(function(e) {
             var d = data[e.key] || {};
             var aplica = d.aplica !== false;
+            var alDia = especAlDia(e.key, d);
+            var vencida = aplica && d.completado && d.fecha && !alDia;
             if (aplica) {
                 total++;
-                if (d.completado) completados++;
+                if (alDia) completados++;
             }
             var aplicaCell = '<select id="et-aplica-' + e.key + '" onchange="cambiarAplicaEspecTecnica(\'' + e.key + '\',this.value)" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                     '<option value="si"' + (aplica ? ' selected' : '') + '>Sí</option>' +
@@ -254,8 +248,9 @@ function cargarEspecTecnicas() {
                 '<td style="font-size:0.82rem;">' + e.norma + '</td>' +
                 '<td style="font-size:0.82rem;white-space:nowrap;">' + e.periodicidad + '</td>' +
                 '<td style="text-align:center;">' + aplicaCell + '</td>' +
-                '<td style="text-align:center;"><input type="checkbox" id="et-cb-' + e.key + '"' + (d.completado ? ' checked' : '') + (aplica ? '' : ' disabled') + ' onchange="toggleEspecTecnica(\'' + e.key + '\',this.checked)"></td>' +
-                '<td><input type="date" id="et-fecha-' + e.key + '" value="' + (d.fecha || '') + '"' + (aplica ? '' : ' disabled') + ' onchange="guardarFechaEspecTecnica(\'' + e.key + '\',this.value)"></td>' +
+                '<td style="text-align:center;"><input type="checkbox" id="et-cb-' + e.key + '"' + (alDia ? ' checked' : '') + (aplica ? '' : ' disabled') + ' onchange="toggleEspecTecnica(\'' + e.key + '\',this.checked)"></td>' +
+                '<td><input type="date" id="et-fecha-' + e.key + '" value="' + (d.fecha || '') + '"' + (aplica ? '' : ' disabled') + ' onchange="guardarFechaEspecTecnica(\'' + e.key + '\',this.value)">' +
+                  (vencida ? '<div style="color:#dc2626;font-size:0.75rem;font-weight:600;margin-top:3px;">⚠️ Vencido el ' + especVence(e.key, d.fecha) + '</div>' : '') + '</td>' +
                 '</tr>';
         });
         tbody.innerHTML = html;
@@ -263,19 +258,48 @@ function cargarEspecTecnicas() {
     });
 }
 
+// Periodicidad en meses (la misma que usa el tablero de Compliance Pro para avisar vencimientos)
+var MESES_ESPEC = { tanques_lavado: 6, ascensor_contrato: 1, ascensor_onac: 12, gas_revision: 60, extintores_mant: 12,
+    extintores_hidro: 60, red_contraincendio: 12, pararrayos: 12, planta_electrica: 1, subestacion: 12,
+    puertas_electricas: 12, puertas_automaticas: 12, camilla_inmovilizador: 12, botiquin: 1,
+    cinta_antideslizante: 6, luces_funcional: 1, luces_autonomia: 12, senalizacion: 12 };
+
+function especHoy() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// Fecha en que vence: si la fecha guardada es futura, ya es el vencimiento; si no, fecha + periodicidad
+function especVence(key, fecha) {
+    if (!fecha) return null;
+    if (fecha > especHoy() || !MESES_ESPEC[key]) return fecha;
+    var p = fecha.split('-').map(Number);
+    var dt = new Date(p[0], p[1] - 1, p[2]);
+    dt.setMonth(dt.getMonth() + MESES_ESPEC[key]);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+}
+// "Al día" = marcado y sin vencer. Al pasar el vencimiento la casilla se desmarca sola.
+function especAlDia(key, d) {
+    if (!d || !d.completado) return false;
+    if (!d.fecha) return true;
+    return especVence(key, d.fecha) >= especHoy();
+}
+
 window.toggleEspecTecnica = function(key, checked) {
     var cfg = window.edificioConfig;
     var fechaInput = document.getElementById('et-fecha-' + key);
     var fecha = (fechaInput && fechaInput.value) || null;
+    // Al marcar: si no hay fecha o la que hay ya está vencida, se pone la de hoy
+    if (checked && (!fecha || especVence(key, fecha) < especHoy())) fecha = especHoy();
     window.db.ref('edificios/' + cfg.id + '/especificaciones_tecnicas/' + key).update({ completado: checked, fecha: fecha })
         .then(function() {
-            mostrarToast(checked ? '✅ Marcado al día' : 'Desmarcado');
+            mostrarToast(checked ? '✅ Marcado al día (' + fecha + ')' : 'Desmarcado');
             cargarEspecTecnicas();
         }).catch(function() { mostrarToast('Error al guardar', 'error'); });
 };
 
 window.guardarFechaEspecTecnica = function(key, fecha) {
-    window.db.ref('edificios/' + window.edificioConfig.id + '/especificaciones_tecnicas/' + key).update({ fecha: fecha });
+    window.db.ref('edificios/' + window.edificioConfig.id + '/especificaciones_tecnicas/' + key).update({ fecha: fecha })
+        .then(function() { cargarEspecTecnicas(); });
 };
 
 window.cambiarAplicaEspecTecnica = function(key, valor) {
@@ -301,34 +325,3 @@ function actualizarEtProgreso(completados, total) {
     }
 }
 
-// ─── Banner de cotizaciones pendientes (dashboard) ──
-function actualizarBannerCotizacionesDash() {
-    var cfg = window.edificioConfig;
-    var banner = document.getElementById('dash-banner-cotiz');
-    if (!banner) return;
-
-    window.db.ref('edificios/' + cfg.id + '/cotizaciones').once('value').then(function(snap) {
-        var data = snap.val() || {};
-        var empresas = data.empresas ? Object.keys(data.empresas).map(function(k) { return data.empresas[k]; }) : [];
-        var tracking = data.tracking || {};
-        var pasosCompletos = (typeof COT_STEPS !== 'undefined' ? COT_STEPS : []).filter(function(s) {
-            return tracking[s.id] && tracking[s.id].completado;
-        }).length;
-        var totalPasos = (typeof COT_STEPS !== 'undefined' ? COT_STEPS.length : 0);
-        var completado = empresas.length > 0 && totalPasos > 0 && pasosCompletos === totalPasos;
-
-        if (!empresas.length || completado) { banner.classList.add('hidden'); return; }
-
-        var conValor = empresas.filter(function(e) { return e.valor > 0; }).sort(function(a, b) { return a.valor - b.valor; });
-        var msg = document.getElementById('dash-banner-cotiz-msg');
-        if (msg) {
-            if (conValor.length) {
-                var min = conValor[0];
-                msg.innerHTML = 'Mejor propuesta: <strong>' + min.nombre + '</strong> — $' + parseInt(min.valor).toLocaleString('es-CO') + (min.servicio ? ' · ' + min.servicio : '') + '. Cumplimiento Res. 0312/2019.';
-            } else {
-                msg.textContent = 'Hay ' + empresas.length + ' empresa(s) cotizante(s) registrada(s), falta definir valor y aprobar.';
-            }
-        }
-        banner.classList.remove('hidden');
-    }).catch(function() { banner.classList.add('hidden'); });
-}
