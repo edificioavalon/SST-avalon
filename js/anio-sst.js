@@ -7,6 +7,8 @@
 //  En el HTML:
 //    <span class="sst-anio">2026</span>          → se reemplaza por el año actual
 //    <span class="sst-proximo-mes"></span>       → "Enero 2027" (mes siguiente)
+//    <span class="sst-mes-actual"></span>        → "Diciembre 2026" (mes en curso)
+//    <span class="sst-trimestre"></span>         → "Q4 2026" (trimestre en curso)
 //    <select data-periodos="meses">              → meses del año actual y del anterior
 //    <select data-periodos="trimestres">         → "Q1 2027 (Ene-Mar)"…
 //    <select data-periodos="meses,trimestres">   → ambos
@@ -65,6 +67,7 @@
     /* Año actual primero; el anterior queda abajo para registros atrasados */
     function llenarPeriodos(sel) {
         var tipos = sel.getAttribute('data-periodos') || 'meses';
+        if (tipos.indexOf('meses') === -1 && tipos.indexOf('trimestres') === -1) return; // tipo desconocido: no tocar
         var previo = sel.value;
         var html = '<option value="">Seleccionar...</option>';
         [anio, anio - 1].forEach(function (a) {
@@ -79,6 +82,9 @@
     function rellenar() {
         document.querySelectorAll('.sst-anio').forEach(function (el) { el.textContent = anio; });
         document.querySelectorAll('.sst-anio-anterior').forEach(function (el) { el.textContent = anio - 1; });
+        var hoy = new Date();
+        document.querySelectorAll('.sst-mes-actual').forEach(function (el) { el.textContent = MESES[hoy.getMonth()] + ' ' + anio; });
+        document.querySelectorAll('.sst-trimestre').forEach(function (el) { el.textContent = 'Q' + (Math.floor(hoy.getMonth() / 3) + 1) + ' ' + anio; });
         var sig = new Date(); sig.setDate(1); sig.setMonth(sig.getMonth() + 1);
         document.querySelectorAll('.sst-proximo-mes').forEach(function (el) { el.textContent = MESES[sig.getMonth()] + ' ' + sig.getFullYear(); });
         document.querySelectorAll('select[data-periodos]').forEach(llenarPeriodos);
